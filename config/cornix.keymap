@@ -36,6 +36,7 @@
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/cornix/win_cmd.h>
 
 / {
     // Activate ADJUST layer by pressing raise and lower
@@ -130,6 +131,91 @@
             flavor = "hold-preferred";
             tapping-term-ms = <HM_TAPPING_TERM>;
             quick-tap-ms = <200>;
+        };
+
+
+        // ---- Mac-style shortcuts on Windows (used on the Win layers) ----
+        // Cmd sends Ctrl on Windows, so these look at Ctrl / Alt and send the Windows equivalent.
+
+        win_cmd: win_cmd {
+            compatible = "cornix,behavior-win-cmd";
+            #binding-cells = <1>;
+        };
+
+        // Layer-tap / mod-tap whose tap goes through &win_cmd (same timing as &lt / &mt)
+
+        win_lt: win_layer_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&mo>, <&win_cmd>;
+
+            flavor = "hold-preferred";
+            tapping-term-ms = <HM_TAPPING_TERM>;
+            quick-tap-ms = <200>;
+        };
+
+        win_mt: win_mod_tap {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&win_cmd>;
+
+            flavor = "hold-preferred";
+            tapping-term-ms = <200>;
+        };
+
+        // Cmd+Q -> Alt+F4
+        w_q: w_q {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp Q>, <&kp LA(F4)>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+        };
+
+        // Option+Left/Right -> Ctrl+Left/Right (word jump)
+        w_left_opt: w_left_opt {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LEFT>, <&kp LC(LEFT)>;
+            mods = <(MOD_LALT|MOD_RALT)>;
+        };
+
+        w_right_opt: w_right_opt {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp RIGHT>, <&kp LC(RIGHT)>;
+            mods = <(MOD_LALT|MOD_RALT)>;
+        };
+
+        // Cmd+Left/Right -> Home/End (Shift kept for selection)
+        w_left: w_left {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&w_left_opt>, <&kp HOME>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+        };
+
+        w_right: w_right {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&w_right_opt>, <&kp END>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+        };
+
+        // Cmd+Up/Down -> Ctrl+Home/End (top / bottom of the document)
+        w_up: w_up {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp UP>, <&kp HOME>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+            keep-mods = <(MOD_LCTL|MOD_RCTL)>;
+        };
+
+        w_down: w_down {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp DOWN>, <&kp END>;
+            mods = <(MOD_LCTL|MOD_RCTL)>;
+            keep-mods = <(MOD_LCTL|MOD_RCTL)>;
         };
 
         // Windows (JIS input) versions of US keys: tap / with Shift.
@@ -276,12 +362,14 @@
             // Overlay on Base while BLE profile 2 (index 1, Windows) is selected.
             // Mac Cmd position -> Ctrl, Mac Ctrl position -> Win key,
             // Eisu/Kana -> Muhenkan/Henkan, symbols converted for JIS input.
+            // Mac shortcuts -> Windows: Cmd+Tab = Alt+Tab, Cmd+Q = Alt+F4, Cmd+Space = Win key,
+            // Cmd+Backspace = delete to line start, Option+Backspace = Ctrl+Backspace.
 
             bindings = <
-&trans      &trans  &trans  &trans               &trans  &trans                                           &trans  &trans  &trans             &trans  &trans    &w_minus
-&trans      &trans  &trans  &trans               &trans  &trans                                           &trans  &trans  &trans             &trans  &w_semi   &w_apos
-&kp LCTRL   &trans  &trans  &trans               &trans  &trans                &kp C_MUTE  &kp LS(LG(S))  &trans  &trans  &trans             &trans  &trans    &kp LS(INT3)
-&kp LGUI    &trans  &trans  &lt 5 INT_MUHENKAN   &trans  &trans                                           &trans  &trans  &lt 4 INT_HENKAN   &trans  &trans    &trans
+&win_cmd WC_TAB  &w_q    &trans  &trans               &trans                 &trans                                           &trans  &trans                 &trans             &trans  &trans    &w_minus
+&trans           &trans  &trans  &trans               &trans                 &trans                                           &trans  &trans                 &trans             &trans  &w_semi   &w_apos
+&kp LCTRL        &trans  &trans  &trans               &trans                 &trans                &kp C_MUTE  &kp LS(LG(S))  &trans  &trans                 &trans             &trans  &trans    &kp LS(INT3)
+&kp LGUI         &trans  &trans  &lt 5 INT_MUHENKAN   &win_lt 2 WC_SPACE     &win_mt LEFT_SHIFT WC_BSPC                       &trans  &win_lt 3 WC_SPACE     &lt 4 INT_HENKAN   &trans  &trans    &win_cmd WC_BSPC
             >;
         };
 
@@ -368,10 +456,11 @@
             display-name = "Win Arrow";
 
             // Conditional: Arrow (2) + Win (1). Window moves use Win+arrow on Windows.
+            // Left-hand arrows: Cmd+arrow = Home/End/Ctrl+Home/Ctrl+End, Option+Left/Right = Ctrl+Left/Right.
 
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans                  &trans  &trans          &kp LG(UP)    &trans           &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans                  &trans  &kp LG(LEFT)    &kp LG(DOWN)  &kp LG(RIGHT)    &trans  &trans
+&trans  &trans  &trans    &w_up    &trans     &trans                  &trans  &trans          &kp LG(UP)    &trans           &trans  &trans
+&trans  &trans  &w_left   &w_down  &w_right   &trans                  &trans  &kp LG(LEFT)    &kp LG(DOWN)  &kp LG(RIGHT)    &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans          &trans        &trans           &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans                  &trans  &trans          &trans        &trans           &trans  &trans
             >;
