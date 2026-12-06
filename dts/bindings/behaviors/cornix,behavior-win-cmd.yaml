@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+
+description: >
+  Mac-style Cmd shortcuts for a Windows host. Cmd sits where Ctrl is sent,
+  so this checks Ctrl/Alt and sends the Windows equivalent.
+
+compatible: "cornix,behavior-win-cmd"
+
+include: one_param.yaml
