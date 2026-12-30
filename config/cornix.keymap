@@ -17,13 +17,15 @@
 #define HM_TAPPING_TERM_FAST 200
 #define HM_PRIOR_IDLE 70
 #define BASE 0
-#define WIN 1
-#define LOWER 2
-#define RAISE 3
-#define ADJUST 4
-#define NAVI   5
-#define NUM    6
-#define DEBUG  7
+#define WIN 1      // follows Bluetooth profile 2 (src/profile_layer.c)
+#define NAV 2
+#define NUM 3
+#define SYM 4      // hold Space: symbols, where the keycaps print them
+#define WIN_NAV 5  // NAV + WIN
+#define FKEY 6     // NAV + NUM
+#define CONN 7     // Eisu + macro key: Bluetooth and restart only
+#define WIN_SYM 8  // SYM + WIN
+#define WIN_NUM 9  // NUM + WIN
 
 // https://github.com/urob/zmk-config/tree/main#timeless-homerow-mods
 
@@ -128,11 +130,46 @@
             #binding-cells = <2>;
             bindings = <&mo>, <&kp>;
 
-            flavor = "hold-preferred";
+            // balanced: Eisu / Kana switch input at once even when the next key follows quickly
+            flavor = "balanced";
             tapping-term-ms = <HM_TAPPING_TERM>;
             quick-tap-ms = <200>;
         };
 
+
+        // Thumb Backspace: tap = delete one, hold = Shift, tap then press and hold = keep deleting
+        // (Windows: the Backspace tap goes through &win_cmd)
+
+        bs_mt: bspc_shift {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&kp>;
+
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <250>;
+        };
+
+        // Thumb Enter: tap = Enter, hold = always Shift (no repeat, so Shift right after Enter is safe)
+
+        ent_mt: enter_shift {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&kp>;
+
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+        };
+
+        win_bs_mt: win_bspc_shift {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&win_cmd>;
+
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <250>;
+        };
 
         // ---- Mac-style shortcuts on Windows (used on the Win layers) ----
         // Cmd sends Ctrl on Windows, so these look at Ctrl / Alt and send the Windows equivalent.
@@ -149,7 +186,7 @@
             #binding-cells = <2>;
             bindings = <&mo>, <&win_cmd>;
 
-            flavor = "hold-preferred";
+            flavor = "balanced";
             tapping-term-ms = <HM_TAPPING_TERM>;
             quick-tap-ms = <200>;
         };
@@ -218,109 +255,98 @@
             keep-mods = <(MOD_LCTL|MOD_RCTL)>;
         };
 
-        // Windows (JIS input) versions of US keys: tap / with Shift.
-        // Shift is removed before the Shift variant is sent (no keep-mods).
+        // Mac (US input) keys that print what the JIS keycaps show: tap / with Shift.
+        // Windows uses JIS input, so its layers send JIS keys instead (w_ = Windows version).
 
-        w_minus: w_minus {
+        m_minus: m_minus {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp MINUS>, <&kp LS(INT1)>;
+            bindings = <&kp MINUS>, <&kp EQUAL>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        w_semi: w_semi {
+        m_semi: m_semi {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp SEMI>, <&kp APOS>;
+            bindings = <&kp SEMI>, <&kp PLUS>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        // quote: ' / double quote
-        w_apos: w_apos {
+        m_colon: m_colon {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp LS(N7)>, <&kp LS(N2)>;
+            bindings = <&kp COLON>, <&kp STAR>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        w_n2: w_n2 {
+        m_at: m_at {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N2>, <&kp LBKT>;
+            bindings = <&kp AT_SIGN>, <&kp GRAVE>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        w_n6: w_n6 {
+        // Right of / (where JIS has the underscore key): tap = _, with Shift = backslash
+        m_under: m_under {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N6>, <&kp EQUAL>;
+            bindings = <&kp UNDERSCORE>, <&kp BACKSLASH>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        w_n7: w_n7 {
+        wm_under: wm_under {
             compatible = "zmk,behavior-mod-morph";
             #binding-cells = <0>;
-            bindings = <&kp N7>, <&kp LS(N6)>;
+            bindings = <&kp LS(INT_RO)>, <&kp INT_RO>;
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
-        w_n8: w_n8 {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp N8>, <&kp LS(APOS)>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
+        // Forget the pairing of the current Bluetooth profile, only after a 1 second hold
+
+        hold_clr: hold_clr {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&bt_clr_m>, <&none>;
+
+            flavor = "tap-preferred";
+            tapping-term-ms = <1000>;
         };
 
-        w_n9: w_n9 {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp N9>, <&kp LS(N8)>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
-        };
+        // Restart the left half, only after a 1 second hold
 
-        w_n0: w_n0 {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp N0>, <&kp LS(N9)>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
-        };
+        hold_rst: hold_rst {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&sys_reset>, <&none>;
 
-        w_equal: w_equal {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp LS(MINUS)>, <&kp LS(SEMI)>;
-            mods = <(MOD_LSFT|MOD_RSFT)>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <1000>;
         };
     };
 
-    // Windows (JIS) overlays: active only while the Win layer (1) is on.
-    // Layer 1 itself is switched on/off by the BLE profile (see src/profile_layer.c).
+    // Layer 1 (Win) is switched on/off by the Bluetooth profile (see src/profile_layer.c).
 
     conditional_layers {
         compatible = "zmk,conditional-layers";
 
-        win_symbol {
-            if-layers = <1 4>;
-            then-layer = <6>;
+        win_sym {
+            if-layers = <WIN SYM>;
+            then-layer = <WIN_SYM>;
         };
 
-        win_number {
-            if-layers = <1 5>;
-            then-layer = <7>;
+        win_num {
+            if-layers = <WIN NUM>;
+            then-layer = <WIN_NUM>;
         };
 
-        win_arrow {
-            if-layers = <1 2>;
-            then-layer = <8>;
+        win_nav {
+            if-layers = <WIN NAV>;
+            then-layer = <WIN_NAV>;
         };
-    };
 
-    combos {
-        compatible = "zmk,combos";
-
-        Layer3 {
-            bindings = <&mo 5>;
-            key-positions = <46 42>;
+        fkey {
+            if-layers = <NAV NUM>;
+            then-layer = <FKEY>;
         };
     };
 
@@ -331,6 +357,12 @@
             bindings = <&kp KP_NUMBER_0 &kp KP_NUMBER_5 &kp KP_NUMBER_2 &kp KP_NUMBER_1 &kp ENTER>;
             label = "PASSS";
         };
+
+        bt_clr_m: bt_clr_m {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&bt BT_CLR>;
+        };
     };
 
     keymap {
@@ -339,130 +371,145 @@
         default_layer {
             display-name = "Base";
 
-            // ------------------------------------------------------------------------------------------------------------
-            // |   `   |  1  |  2  |  3   |  4   |  5   |                   |  6   |  7    |  8    |  9   |   0   |       |
-            // |  ESC  |  Q  |  W  |  E   |  R   |  T   |                   |  Y   |  U    |  I    |  O   |   P   | BKSPC |
-            // |  TAB  |  A  |  S  |  D   |  F   |  G   |                   |  H   |  J    |  K    |  L   |   ;   |   '   |
-            // | SHIFT |  Z  |  X  |  C   |  V   |  B   |  MUTE  |  |       |  N   |  M    |  ,    |  .   |   /   | SHIFT |
-            //               | GUI | ALT  | CTRL | LOWER|  ENTER |  | SPACE | RAISE| CTRL  | ALT   | GUI  |
+            // Mac. Same finger positions as the LDK keycap layout.
+            // | TAB  | Q | W | E | R | T |            | Y | U | I | O | P | -    |
+            // | OPT  | A | S | D | F | G |            | H | J | K | L | ; | :    |
+            // | CMD  | Z | X | C | V | B | MUTE  PLAY | N | M | , | . | / | _    |
+            // | CTRL | macro | (none) | EISU/nav | SPACE/sym | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
 
             bindings = <
-&kp TAB    &kp Q   &kp W  &kp E             &kp R        &kp T                                                       &kp Y                  &kp U        &kp I             &kp O    &kp P       &kp MINUS
-&kp LALT   &kp A   &kp S  &kp D             &kp F        &kp G                                                       &kp H                  &kp J        &kp K             &kp L    &kp SEMI    &kp APOS
-&kp LGUI   &kp Z   &kp X  &kp C             &kp V        &kp B                     &kp K_MUTE  &kp LS(LG(NUMBER_4))  &kp N                  &kp M        &kp COMMA         &kp DOT  &kp FSLH    &kp PIPE
-&kp LCTRL  &PASSS  &none  &lt 5 LANGUAGE_2  &lt 2 SPACE  &mt LEFT_SHIFT BACKSPACE                                    &mt RIGHT_SHIFT ENTER  &lt 3 SPACE  &lt 4 LANGUAGE_1  &none    &kp DELETE  &kp BSPC
+&kp TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &kp Y  &kp U  &kp I  &kp O  &kp P  &m_minus
+&kp LALT  &kp A  &kp S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &kp L  &m_semi  &m_colon
+&kp LGUI  &kp Z  &kp X  &kp C  &kp V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &m_under
+&kp LCTRL  &kp LG(LS(N4))  &PASSS  &lt NAV LANGUAGE_2  &lt SYM SPACE  &bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
             >;
 
-            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN &inc_dec_kp PG_UP PG_DN>;
+            // Left dial: volume. Right dial: back / forward in videos (clockwise = forward).
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN &inc_dec_kp RIGHT LEFT>;
         };
 
         Win_layer {
             display-name = "Win";
 
-            // Overlay on Base while BLE profile 2 (index 1, Windows) is selected.
-            // Mac Cmd position -> Ctrl, Mac Ctrl position -> Win key,
-            // Eisu/Kana -> Muhenkan/Henkan, symbols converted for JIS input.
-            // Mac shortcuts -> Windows: Cmd+Tab = Alt+Tab, Cmd+Q = Alt+F4, Cmd+Space = Win key,
-            // Cmd+Backspace = delete to line start, Option+Backspace = Ctrl+Backspace.
+            // Overlay on Base while Bluetooth profile 2 (index 1, Windows) is selected.
+            // Cmd position -> Ctrl, Ctrl position -> Win key, Eisu/Kana -> Muhenkan/Henkan, JIS input.
 
             bindings = <
-&win_cmd WC_TAB  &w_q    &trans  &trans               &trans                 &trans                                           &trans  &trans                 &trans             &trans  &trans    &w_minus
-&trans           &trans  &trans  &trans               &trans                 &trans                                           &trans  &trans                 &trans             &trans  &w_semi   &w_apos
-&kp LCTRL        &trans  &trans  &trans               &trans                 &trans                &kp C_MUTE  &kp LS(LG(S))  &trans  &trans                 &trans             &trans  &trans    &kp LS(INT3)
-&kp LGUI         &trans  &trans  &lt 5 INT_MUHENKAN   &win_lt 2 WC_SPACE     &win_mt LEFT_SHIFT WC_BSPC                       &trans  &win_lt 3 WC_SPACE     &lt 4 INT_HENKAN   &trans  &trans    &win_cmd WC_BSPC
+&win_cmd WC_TAB  &w_q  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp MINUS
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp SEMI  &kp APOS
+&kp LCTRL  &trans  &trans  &trans  &trans  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &trans  &trans  &wm_under
+&kp LGUI  &kp LG(LS(S))  &trans  &lt NAV INT_MUHENKAN  &win_lt SYM WC_SPACE  &win_bs_mt LSHFT WC_BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };
 
-        Arrow_layer {
-            // Recovery keys on the left (central) half, usable while the right half is offline.
-            // Hold the Arrow thumb key, then press a left palm key on the bottom row:
-            //   2nd from the left edge -> &sys_reset  : reboot the left half and search for the right half again
-            //   3rd from the left edge -> &bt BT_CLR  : forget the host pairing of the current Bluetooth profile
-            // Right hand window keys, same result on both hosts:
-            //   I = maximize   J = left half   K = restore   L = right half
-            //   Mac (Magnet): Ctrl+Option + Return / Left / Delete / Right
-            //   Windows (Win arrow layer): Win + Up / Left / Down / Right
-            // Bluetooth: M = profile 1 (Mac), , = profile 2 (Windows, switches to the Win layer), . = clear.
-            // The corner key stays transparent so Ctrl + arrows keeps working.
+        Nav_layer {
+            display-name = "Nav";
+
+            // Hold Eisu. Left hand: arrows, word jump, line start/end. Right hand: windows, screenshot.
+            // Key under Z = opens the connection layer while held.
 
             bindings = <
-&trans  &trans      &trans      &kp UP    &trans     &trans                  &trans  &trans               &kp LC(LA(RET))   &trans                &trans  &trans
-&trans  &trans      &kp LEFT    &kp DOWN  &kp RIGHT  &trans                  &trans  &kp LC(LA(LEFT))     &kp LC(LA(BSPC))  &kp LC(LA(RIGHT))     &trans  &trans
-&trans  &trans      &trans      &trans    &trans     &trans  &trans  &trans  &trans  &bt BT_SEL 0         &bt BT_SEL 1      &bt BT_CLR            &trans  &trans
-&trans  &sys_reset  &bt BT_CLR  &trans    &trans     &trans                  &trans  &trans        &trans      &trans  &trans  &trans
+&trans  &trans  &kp LA(LEFT)  &kp UP  &kp LA(RIGHT)  &trans  &trans  &trans  &kp LC(LA(RET))  &trans  &kp LG(LS(N4))  &trans
+&trans  &kp LG(LEFT)  &kp LEFT  &kp DOWN  &kp RIGHT  &kp LG(RIGHT)  &trans  &kp LC(LA(LEFT))  &kp LC(LA(BSPC))  &kp LC(LA(RIGHT))  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &mo CONN  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
-
-            label = "Arrow";
         };
 
         Num_layer {
+            display-name = "Num";
+
+            // Hold Kana. Left hand: F1-F12. Right hand: numbers and calculation, same number pad as before (UIO / JKL / M,. and N = 0).
+            // A = start the PowerPoint slide show from the first slide (Mac Cmd+Shift+Return, Windows F5 in Win_num).
+            // Symbols are on their own layer (Sym).
+
             bindings = <
-&trans  &kp F1  &kp F2   &kp F3   &kp F4   &trans                  &kp KP_NUMLOCK   &kp KP_NUMBER_7  &kp KP_NUMBER_8  &kp KP_NUMBER_9  &kp KP_PLUS      &kp KP_MINUS
-&trans  &kp F5  &kp F6   &kp F7   &kp F8   &trans                  &kp KP_EQUAL     &kp KP_NUMBER_4  &kp KP_NUMBER_5  &kp KP_NUMBER_6  &kp KP_MULTIPLY  &kp KP_DIVIDE
-&trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &kp KP_NUMBER_0  &kp KP_NUMBER_1  &kp KP_NUMBER_2  &kp KP_NUMBER_3  &kp KP_DOT       &trans
-&trans  &trans  &trans   &trans   &trans   &trans                  &trans           &trans           &trans           &trans           &trans           &trans
-            >;
-
-            label = "Num";
-        };
-
-        Symbol_layer {
-            bindings = <
-&kp ESCAPE  &kp LS(N1)  &kp LS(N2)  &kp LS(N3)  &kp LS(N4)  &kp LS(N5)                  &kp LS(N6)     &kp LS(N7)  &kp LS(N8)  &kp LS(N9)  &kp LS(N0)  &kp LS(MINUS)
-&trans      &trans      &trans      &trans      &trans      &trans                      &kp LS(EQUAL)  &trans      &trans      &trans      &trans      &trans
-&trans      &trans      &trans      &trans      &trans      &trans      &trans  &trans  &trans         &trans      &trans      &trans      &trans      &trans
-&trans      &trans      &trans      &trans      &trans      &trans                      &trans         &trans      &trans      &trans      &trans      &trans
-            >;
-
-            label = "Symbol";
-        };
-
-        layer_4 {
-            bindings = <
-&kp ESCAPE  &kp N1  &kp N2  &kp N3  &kp N4  &kp N5                  &kp N6     &kp N7  &kp N8  &kp N9  &kp N0  &trans
-&trans      &trans  &trans  &trans  &trans  &trans                  &kp EQUAL  &trans  &trans  &trans  &trans  &trans
-&trans      &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans     &trans  &trans  &trans  &trans  &trans
-&trans      &trans  &trans  &trans  &trans  &trans                  &trans     &trans  &trans  &trans  &trans  &trans
+&kp ESC  &kp F1  &kp F2  &kp F3  &kp F4  &trans  &trans  &kp KP_N7  &kp KP_N8  &kp KP_N9  &kp KP_PLUS  &kp KP_MINUS
+&trans  &kp LG(LS(RET))  &kp F6  &kp F7  &kp F8  &trans  &kp KP_EQUAL  &kp KP_N4  &kp KP_N5  &kp KP_N6  &kp KP_MULTIPLY  &kp KP_DIVIDE
+&trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &kp KP_N0  &kp KP_N1  &kp KP_N2  &kp KP_N3  &kp KP_DOT  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp DEL  &trans
             >;
         };
 
-        Win_symbol_layer {
+        Sym_layer {
+            display-name = "Sym";
+
+            // Hold Space (same as on CoreX) = the small legend printed on each keycap: Q-O give ! " # $ % & ' ( ).
+            // Not printed on any cap in use: A ^  S ~  D yen  F |  right Shift _ (where JIS has it)
+            // Used on both Mac and Windows; Win Sym sends the JIS keys.
+
+            bindings = <
+&trans  &kp EXCL  &kp DOUBLE_QUOTES  &kp HASH  &kp DOLLAR  &kp PERCENT  &kp AMPERSAND  &kp SINGLE_QUOTE  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &trans  &kp EQUAL
+&trans  &kp CARET  &kp TILDE  &kp LA(Y)  &kp PIPE  &trans  &trans  &trans  &trans  &trans  &kp PLUS  &kp STAR
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LESS_THAN  &kp GREATER_THAN  &kp QUESTION  &kp UNDERSCORE
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LEFT_BRACE  &kp RIGHT_BRACE  &kp GRAVE
+            >;
+        };
+
+        Win_nav_layer {
+            display-name = "Win Nav";
+
+            // Conditional: Nav + Win.
+
+            bindings = <
+&trans  &trans  &kp LC(LEFT)  &w_up  &kp LC(RIGHT)  &trans  &trans  &trans  &kp LG(UP)  &trans  &kp LG(LS(S))  &trans
+&trans  &kp HOME  &w_left  &w_down  &w_right  &kp END  &trans  &kp LG(LEFT)  &kp LG(DOWN)  &kp LG(RIGHT)  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+        };
+
+        Fkey_layer {
+            display-name = "F-keys";
+
+            // Conditional: hold Eisu and Kana together. F1-F12 at the same places as before, Y = Num Lock.
+
+            bindings = <
+&trans  &kp F1  &kp F2  &kp F3  &kp F4  &trans  &kp KP_NUMLOCK  &trans  &trans  &trans  &trans  &trans
+&trans  &kp F5  &kp F6  &kp F7  &kp F8  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+        };
+
+        Conn_layer {
+            display-name = "Conn";
+
+            // Hold Eisu + the macro key (both on the left half, so it works while the right half is offline).
+            // M = Mac, comma = Windows; the key layout follows the connection by itself.
+            // 1 second hold: . or B = forget the current pairing, T = restart the left half.
+
+            bindings = <
+&none  &none  &none  &none  &none  &hold_rst 0 0  &none  &none  &none  &none  &none  &none
+&none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none
+&none  &none  &none  &none  &none  &hold_clr 0 0  &none  &none  &none  &bt BT_SEL 0  &bt BT_SEL 1  &hold_clr 0 0  &none  &none
+&none  &trans  &none  &trans  &none  &none  &none  &none  &none  &none  &none  &none
+            >;
+        };
+
+        Win_sym_layer {
             display-name = "Win Sym";
 
-            // Conditional: Symbol (4) + Win (1). Same characters as Symbol, sent as JIS keys.
+            // Conditional: Sym + Win. Same characters, sent as JIS keys.
 
             bindings = <
-&trans  &trans  &kp LBKT  &trans  &trans  &trans                  &kp EQUAL     &kp LS(N6)  &kp LS(APOS)  &kp LS(N8)  &kp LS(N9)  &kp LS(INT1)
-&trans  &trans  &trans    &trans  &trans  &trans                  &kp LS(SEMI)  &trans      &trans        &trans      &trans      &trans
-&trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans  &trans        &trans      &trans        &trans      &trans      &trans
-&trans  &trans  &trans    &trans  &trans  &trans                  &trans        &trans      &trans        &trans      &trans      &trans
+&trans  &trans  &kp LS(N2)  &trans  &trans  &trans  &kp LS(N6)  &kp LS(N7)  &kp LS(N8)  &kp LS(N9)  &trans  &kp LS(MINUS)
+&trans  &kp EQUAL  &kp LS(EQUAL)  &kp INT_YEN  &kp LS(INT_YEN)  &trans  &trans  &trans  &trans  &trans  &kp LS(SEMI)  &kp LS(APOS)
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(INT_RO)
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(RBKT)  &kp LS(NON_US_HASH)  &kp LS(LBKT)
             >;
         };
 
-        Win_number_layer {
+        Win_num_layer {
             display-name = "Win Num";
 
-            // Conditional: layer_4 (5) + Win (1). Shift + number gives the same symbol as on the Mac.
+            // Conditional: Num + Win. Windows has no keypad =, so H sends the JIS = instead.
 
             bindings = <
-&trans  &trans  &w_n2   &trans  &trans  &trans                  &w_n6     &w_n7   &w_n8   &w_n9   &w_n0   &trans
-&trans  &trans  &trans  &trans  &trans  &trans                  &w_equal  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans    &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans                  &trans    &trans  &trans  &trans  &trans  &trans
-            >;
-        };
-
-        Win_arrow_layer {
-            display-name = "Win Arrow";
-
-            // Conditional: Arrow (2) + Win (1). Window moves use Win+arrow on Windows.
-            // Left-hand arrows: Cmd+arrow = Home/End/Ctrl+Home/Ctrl+End, Option+Left/Right = Ctrl+Left/Right.
-
-            bindings = <
-&trans  &trans  &trans    &w_up    &trans     &trans                  &trans  &trans          &kp LG(UP)    &trans           &trans  &trans
-&trans  &trans  &w_left   &w_down  &w_right   &trans                  &trans  &kp LG(LEFT)    &kp LG(DOWN)  &kp LG(RIGHT)    &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans          &trans        &trans           &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans                  &trans  &trans          &trans        &trans           &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &kp F5  &trans  &trans  &trans  &trans  &kp LS(MINUS)  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
     };
