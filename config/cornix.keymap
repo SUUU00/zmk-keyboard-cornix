@@ -18,14 +18,14 @@
 #define HM_PRIOR_IDLE 70
 #define BASE 0
 #define WIN 1      // follows Bluetooth profile 2 (src/profile_layer.c)
-#define NAV 2
-#define NUM 3
-#define SYM 4      // hold Space: symbols, where the keycaps print them
+#define NAV 2      // hold Space: arrows
+#define NUM 3      // hold Kana: numbers
+#define SYM 4      // hold Eisu: symbols, where the keycaps print them
 #define WIN_NAV 5  // NAV + WIN
-#define FKEY 6     // NAV + NUM
-#define CONN 7     // Eisu + key under Z: Bluetooth and restart only
-#define WIN_SYM 8  // SYM + WIN
-#define WIN_NUM 9  // NUM + WIN
+#define WIN_SYM 6  // SYM + WIN
+#define FKEY 7     // NAV + NUM or SYM + NUM; above WIN_SYM so that symbols do not cover the F keys
+#define WIN_NUM 8  // NUM + WIN; above FKEY so that F4 is a plain F4 on Windows
+#define CONN 9     // Eisu + key under Z: Bluetooth and restart only; above everything else
 
 // https://github.com/urob/zmk-config/tree/main#timeless-homerow-mods
 
@@ -284,6 +284,11 @@
             if-layers = <NAV NUM>;
             then-layer = <FKEY>;
         };
+
+        fkey_eisu {
+            if-layers = <SYM NUM>;
+            then-layer = <FKEY>;
+        };
     };
 
     macros {
@@ -304,13 +309,13 @@
             // | TAB  | Q | W | E | R | T |            | Y | U | I | O | P | -    |
             // | OPT  | A | S | D | F | G |            | H | J | K | L | ; | :    |
             // | CMD  | Z | X | C | V | B | MUTE  PLAY | N | M | , | . | / | _    |
-            // | CTRL | screenshot | plain paste | EISU/nav | SPACE/sym | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
+            // | CTRL | screenshot | plain paste | EISU/sym | SPACE/nav | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
 
             bindings = <
 &mac TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &mac Y  &kp U  &kp I  &kp O  &kp P  &m_minus
 &kp LALT  &kp A  &mac S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &mac L  &m_semi  &m_colon
 &kp LGUI  &kp Z  &kp X  &kp C  &mac V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &kp M  &kp COMMA  &mac DOT  &kp FSLH  &m_under
-&mac LCTRL  &kp LG(LS(N4))  &kp LA(LG(LS(V)))  &lt NAV LANGUAGE_2  &lt SYM SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
+&mac LCTRL  &kp LG(LS(N4))  &kp LA(LG(LS(V)))  &lt SYM LANGUAGE_2  &lt NAV SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
             >;
 
             // Left dial: volume. Right dial: back / forward in videos (clockwise = forward).
@@ -329,21 +334,20 @@
 &kp TAB  &trans  &trans  &trans  &trans  &trans  &kp Y  &trans  &trans  &trans  &trans  &kp MINUS
 &trans  &trans  &kp S  &trans  &trans  &trans  &trans  &trans  &trans  &kp L  &kp SEMI  &kp APOS
 &kp LCTRL  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &kp DOT  &trans  &wm_under
-&kp LGUI  &kp LG(LS(S))  &kp LC(LS(V))  &lt NAV INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
+&kp LGUI  &kp LG(LS(S))  &kp LC(LS(V))  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };
 
         Nav_layer {
             display-name = "Nav";
 
-            // Hold Eisu. Left hand: arrows, word jump, line start/end. Right hand: windows, screenshot.
-            // Key under Z = opens the connection layer while held.
+            // Hold Space. Left hand: arrows, word jump, line start/end. Right hand: windows, screenshot.
 
             bindings = <
 &trans  &trans  &kp LA(LEFT)  &mac UP  &kp LA(RIGHT)  &trans  &trans  &trans  &kp LC(LA(RET))  &trans  &kp LG(LS(N4))  &trans
 &trans  &mac LG(LEFT)  &mac LEFT  &mac DOWN  &mac RIGHT  &mac LG(RIGHT)  &trans  &kp LC(LA(LEFT))  &kp LC(LA(BSPC))  &kp LC(LA(RIGHT))  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &mo CONN  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
         };
 
@@ -365,15 +369,16 @@
         Sym_layer {
             display-name = "Sym";
 
-            // Hold Space (same as on CoreX) = the small legend printed on each keycap: Q-O give ! " # $ % & ' ( ).
+            // Hold Eisu = the small legend printed on each keycap: Q-O give ! " # $ % & ' ( ).
             // Not printed on any cap in use: A ^  S ~  D yen  F |  right Shift _ (where JIS has it)
             // Used on both Mac and Windows; Win Sym sends the JIS keys.
+            // Key under Z = opens the connection layer while held.
 
             bindings = <
 &trans  &kp EXCL  &kp DOUBLE_QUOTES  &kp HASH  &kp DOLLAR  &kp PERCENT  &kp AMPERSAND  &kp SINGLE_QUOTE  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &trans  &kp EQUAL
 &trans  &kp CARET  &kp TILDE  &kp LA(Y)  &kp PIPE  &trans  &trans  &trans  &trans  &trans  &kp PLUS  &kp STAR
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LESS_THAN  &kp GREATER_THAN  &kp QUESTION  &kp UNDERSCORE
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LEFT_BRACE  &kp RIGHT_BRACE  &kp GRAVE
+&trans  &mo CONN  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LEFT_BRACE  &kp RIGHT_BRACE  &kp GRAVE
             >;
         };
 
@@ -390,16 +395,42 @@
             >;
         };
 
+        Win_sym_layer {
+            display-name = "Win Sym";
+
+            // Conditional: Sym + Win. Same characters, sent as JIS keys.
+
+            bindings = <
+&trans  &trans  &kp LS(N2)  &trans  &trans  &trans  &kp LS(N6)  &kp LS(N7)  &kp LS(N8)  &kp LS(N9)  &trans  &kp LS(MINUS)
+&trans  &kp EQUAL  &kp LS(EQUAL)  &kp INT_YEN  &kp LS(INT_YEN)  &trans  &trans  &trans  &trans  &trans  &kp LS(SEMI)  &kp LS(APOS)
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(INT_RO)
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(RBKT)  &kp LS(NON_US_HASH)  &kp LS(LBKT)
+            >;
+        };
+
         Fkey_layer {
             display-name = "F-keys";
 
-            // Conditional: hold Eisu and Kana together. F1-F12 at the same places as before, Y = Num Lock.
+            // Conditional: hold Kana together with Space or Eisu. F1-F12 at the same places as before, Y = Num Lock.
 
             bindings = <
 &trans  &kp F1  &kp F2  &kp F3  &mac F4  &trans  &kp KP_NUMLOCK  &trans  &trans  &trans  &trans  &trans
 &trans  &kp F5  &kp F6  &kp F7  &kp F8  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+            >;
+        };
+
+        Win_num_layer {
+            display-name = "Win Num";
+
+            // Conditional: Num + Win. Windows has no keypad =, so H sends the JIS = instead.
+
+            bindings = <
+&trans  &trans  &trans  &trans  &kp F4  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &kp F5  &trans  &trans  &trans  &trans  &kp LS(MINUS)  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp DEL  &trans
             >;
         };
 
@@ -415,32 +446,6 @@
 &none  &none  &leds  &none  &none  &none  &none  &none  &none  &none  &none  &none
 &none  &none  &none  &none  &none  &hold_clr 0 0  &none  &none  &none  &bt BT_SEL 0  &bt BT_SEL 1  &hold_clr 0 0  &none  &none
 &none  &trans  &none  &trans  &none  &none  &none  &none  &none  &none  &none  &none
-            >;
-        };
-
-        Win_sym_layer {
-            display-name = "Win Sym";
-
-            // Conditional: Sym + Win. Same characters, sent as JIS keys.
-
-            bindings = <
-&trans  &trans  &kp LS(N2)  &trans  &trans  &trans  &kp LS(N6)  &kp LS(N7)  &kp LS(N8)  &kp LS(N9)  &trans  &kp LS(MINUS)
-&trans  &kp EQUAL  &kp LS(EQUAL)  &kp INT_YEN  &kp LS(INT_YEN)  &trans  &trans  &trans  &trans  &trans  &kp LS(SEMI)  &kp LS(APOS)
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(INT_RO)
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp LS(RBKT)  &kp LS(NON_US_HASH)  &kp LS(LBKT)
-            >;
-        };
-
-        Win_num_layer {
-            display-name = "Win Num";
-
-            // Conditional: Num + Win. Windows has no keypad =, so H sends the JIS = instead.
-
-            bindings = <
-&trans  &trans  &trans  &trans  &kp F4  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &kp F5  &trans  &trans  &trans  &trans  &kp LS(MINUS)  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp DEL  &trans
             >;
         };
     };
