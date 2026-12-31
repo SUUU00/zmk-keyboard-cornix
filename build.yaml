@@ -13,8 +13,11 @@
 #
 ---
 include:
+  # 2 Mbps radio mode off: helps some Windows PCs pair (ZMK docs,
+  # "Connection Issues").
   - board: cornix_left//zmk
     shield: cornix_indicator
+    cmake-args: -DCONFIG_BT_CTLR_PHY_2M=n
     artifact-name: cornix_left_default_nosd
     
   - board: cornix_right//zmk
