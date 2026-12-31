@@ -15,11 +15,11 @@
 include:
   - board: cornix_left//zmk
     # shield: cornix_indicator
-    artifact-name: cornix_left_default_nosd
+    artifact-name: cornix_left_newkeys_junezmk
     
   - board: cornix_right//zmk
     # shield: cornix_indicator
-    artifact-name: cornix_right_nosd
+    artifact-name: cornix_right_newkeys_junezmk
 
   - board: cornix_right//zmk
     shield: settings_reset
