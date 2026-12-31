@@ -13,9 +13,17 @@
 #
 ---
 include:
+  # Two left halves for a Windows PC that refuses to pair (ZMK docs,
+  # "Connection Issues"). Flash one of them, not both.
+  # A: 2 Mbps radio mode off.
   - board: cornix_left//zmk
-    # shield: cornix_indicator
-    artifact-name: cornix_left_default_nosd
+    cmake-args: -DCONFIG_BT_CTLR_PHY_2M=n
+    artifact-name: cornix_left_A_windows
+
+  # B: A, plus typing a 6 digit number while pairing (work-managed PCs).
+  - board: cornix_left//zmk
+    cmake-args: -DCONFIG_BT_CTLR_PHY_2M=n -DCONFIG_ZMK_BLE_PASSKEY_ENTRY=y
+    artifact-name: cornix_left_B_windows_number
     
   - board: cornix_right//zmk
     # shield: cornix_indicator
