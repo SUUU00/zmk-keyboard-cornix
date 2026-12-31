@@ -14,11 +14,12 @@
 ---
 include:
   # 2 Mbps radio mode off: helps some Windows PCs pair (ZMK docs,
-  # "Connection Issues").
+  # "Connection Issues"). Also: type a 6 digit number on the keyboard while
+  # pairing (work-managed PCs).
   - board: cornix_left//zmk
     shield: cornix_indicator
-    cmake-args: -DCONFIG_BT_CTLR_PHY_2M=n
-    artifact-name: cornix_left_default_nosd
+    cmake-args: -DCONFIG_BT_CTLR_PHY_2M=n -DCONFIG_ZMK_BLE_PASSKEY_ENTRY=y
+    artifact-name: cornix_left_led_number
     
   - board: cornix_right//zmk
     shield: cornix_indicator
