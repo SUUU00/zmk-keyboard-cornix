@@ -1,4 +1,6 @@
 manifest:
+  # ZMK switches these parts on itself; needed here because zephyr is listed first.
+  group-filter: [+optional]
   remotes:
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
