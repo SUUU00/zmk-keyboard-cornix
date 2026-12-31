@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
 
+rsource "rgbled_widget/Kconfig"
+
 config CORNIX_PROFILE_LAYER
     bool "Turn a keymap layer on while a given BLE profile is selected"
     default y

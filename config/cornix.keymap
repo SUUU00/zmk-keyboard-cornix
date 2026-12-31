@@ -228,6 +228,15 @@
             mods = <(MOD_LSFT|MOD_RSFT)>;
         };
 
+        // Show battery and connection on the LEDs of both halves (only in the LED build)
+
+        leds: leds {
+            compatible = "zmk,behavior-rgbled-widget";
+            #binding-cells = <0>;
+            indicate-battery;
+            indicate-connectivity;
+        };
+
         // Forget the pairing of the current Bluetooth profile, only after a 1 second hold
 
         hold_clr: hold_clr {
@@ -399,11 +408,11 @@
 
             // Hold Eisu + the key under Z (both on the left half, so it works while the right half is offline).
             // M = Mac, comma = Windows; the key layout follows the connection by itself.
-            // 1 second hold: . or B = forget the current pairing, T = restart the left half.
+            // S = show the state on the LEDs. 1 second hold: . or B = forget the current pairing, T = restart the left half.
 
             bindings = <
 &none  &none  &none  &none  &none  &hold_rst 0 0  &none  &none  &none  &none  &none  &none
-&none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none
+&none  &none  &leds  &none  &none  &none  &none  &none  &none  &none  &none  &none
 &none  &none  &none  &none  &none  &hold_clr 0 0  &none  &none  &none  &bt BT_SEL 0  &bt BT_SEL 1  &hold_clr 0 0  &none  &none
 &none  &trans  &none  &trans  &none  &none  &none  &none  &none  &none  &none  &none
             >;

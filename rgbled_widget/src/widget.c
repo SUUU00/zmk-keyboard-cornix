@@ -587,24 +587,19 @@ static int indicate_battery_enhanced(void) {
     was_charging = is_charging;
     was_full = is_full;
 
-    if (is_charging) {
-        color_idx = CONFIG_RGBLED_WIDGET_BATTERY_COLOR_CHARGING;
-        
-        if (is_full) {
-            // Fully charged: show the configured battery indication duration.
-            pattern.type = ANIM_STATIC;
-            pattern.start_color = color_idx;
-            LOG_INF("Battery is full (%d%%), static %s", battery_level, color_names[color_idx]);
-            ret = set_status_led(STATUS_BATTERY, color_idx,
-                                 CONFIG_RGBLED_WIDGET_BATTERY_BLINK_MS, false);
-        } else {
-            // 充电中：持久呼吸
-            pattern.type = ANIM_PULSE;
-            pattern.period_ms = 2000; 
-            pattern.start_color = color_idx;
-            LOG_INF("Battery is charging (%d%%), pulsing %s", battery_level, color_names[color_idx]);
-            ret = set_status_led(STATUS_BATTERY, color_idx, 0, true);
-        }
+    if (is_charging && battery_level > 0 && !is_full) {
+        // Cornix: breathe in the colour of the level, and only for a moment.
+        color_idx = battery_level >= CONFIG_RGBLED_WIDGET_BATTERY_LEVEL_HIGH
+                        ? CONFIG_RGBLED_WIDGET_BATTERY_COLOR_HIGH
+                    : battery_level >= CONFIG_RGBLED_WIDGET_BATTERY_LEVEL_LOW
+                        ? CONFIG_RGBLED_WIDGET_BATTERY_COLOR_MEDIUM
+                        : CONFIG_RGBLED_WIDGET_BATTERY_COLOR_LOW;
+        pattern.type = ANIM_PULSE;
+        pattern.period_ms = 2000;
+        pattern.start_color = color_idx;
+        LOG_INF("Battery is charging (%d%%), pulsing %s", battery_level, color_names[color_idx]);
+        ret = set_status_led(STATUS_BATTERY, color_idx,
+                             2 * CONFIG_RGBLED_WIDGET_BATTERY_BLINK_MS, false);
     } else {
         // Not charging: show the configured battery indication duration.
         if (battery_level == 0) {
@@ -645,7 +640,38 @@ static int indicate_battery_enhanced(void) {
     return ret;
 }
 
+// Cornix: the connection as it was last shown, to notice a change while the
+// keyboard was idle, when the lights are kept off.
+static int last_shown_connection = -1;
+
+static int get_connection(void) {
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+    if (zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB) {
+        return 0x100;
+    }
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+    return zmk_ble_active_profile_index() * 4 + zmk_ble_active_profile_is_connected() * 2 +
+           zmk_ble_active_profile_is_open();
+#else
+    return 0;
+#endif
+#elif IS_ENABLED(CONFIG_ZMK_SPLIT_BLE)
+    return zmk_split_bt_peripheral_is_connected();
+#else
+    return 0;
+#endif
+}
+
+static bool is_connected(void) {
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+    return get_connection() & (0x100 | 2);
+#else
+    return get_connection();
+#endif
+}
+
 static int indicate_connectivity_ws2812(void) {
+    last_shown_connection = get_connection();
     uint8_t color_idx = 0;
     struct animation_state pattern = {0};
     int ret = 0;
@@ -657,6 +683,7 @@ static int indicate_connectivity_ws2812(void) {
     case ZMK_TRANSPORT_USB:
 #if IS_ENABLED(CONFIG_RGBLED_WIDGET_CONN_SHOW_USB)
         color_idx = CONFIG_RGBLED_WIDGET_CONN_COLOR_USB;
+        pattern.start_color = color_idx;
         LOG_INF("Enhanced USB connection indication");
 #endif
         break;
@@ -683,14 +710,14 @@ switch (profile_index) {
             LOG_INF("BLE Profile %d connected, color %s", profile_index, color_names[color_idx]);
         } else if (zmk_ble_active_profile_is_open()) {
             pattern.type = ANIM_PULSE;
-            pattern.period_ms = 500; 
+            pattern.period_ms = 2000;
             pattern.start_color = color_idx;
             duration_ms = CONFIG_RGBLED_WIDGET_CONN_ADV_DURATION_MS; 
             LOG_INF("BLE Profile %d advertising, pulsing %s", profile_index, color_names[color_idx]);
         } else {
             // 断开且未广播：短促闪烁警告
             pattern.type = ANIM_BLINK;
-            pattern.period_ms = 500;
+            pattern.period_ms = 1000;
             pattern.start_color = color_idx;
             pattern.end_color = 0; // 黑/灭
             duration_ms = CONFIG_RGBLED_WIDGET_CONN_DISCONNECTED_DURATION_MS;
@@ -709,7 +736,7 @@ switch (profile_index) {
     } else {
         color_idx = CONFIG_RGBLED_WIDGET_CONN_COLOR_DISCONNECTED;
         pattern.type = ANIM_BLINK;
-        pattern.period_ms = 500;
+        pattern.period_ms = 1000;
         pattern.start_color = color_idx;
         pattern.end_color = 0;
         duration_ms = CONFIG_RGBLED_WIDGET_CONN_DISCONNECTED_DURATION_MS;
@@ -1192,18 +1219,6 @@ static void led_timeout_handler(struct k_work *work) {
     schedule_led_update();
 }
 
-static void renew_shared_led_timeouts(void) {
-    uint32_t now = k_uptime_get_32();
-
-    for (int i = 0; i < CONFIG_RGBLED_WIDGET_LED_COUNT; i++) {
-        struct led_state *state = &led_states[i];
-        if (state->is_shared && state->share_timeout_ms > 0) {
-            state->share_end_time = now + state->share_timeout_ms;
-        }
-    }
-    schedule_led_update();
-}
-
 // Enhanced set_rgb_leds function with multi-LED support
 static void set_rgb_leds(uint8_t color, uint16_t duration_ms) {
     k_mutex_lock(&ws2812_mutex, K_FOREVER);
@@ -1330,7 +1345,10 @@ static void indicate_connectivity_internal(void) {
 }
 
 static int led_output_listener_cb(const zmk_event_t *eh) {
-    if (initialized && current_activity_state == ZMK_ACTIVITY_ACTIVE) {
+    // Cornix: a new connection also shows when idle, as pairing can take longer than that.
+    // A lost one waits until the next key press, so that it doesn't blink unseen.
+    if (initialized && (current_activity_state == ZMK_ACTIVITY_ACTIVE ||
+                        (is_connected() && get_connection() != last_shown_connection))) {
         indicate_connectivity();
     }
     return 0;
@@ -1434,10 +1452,11 @@ static int led_battery_listener_cb(const zmk_event_t *eh) {
     if (!initialized) {
         return 0;
     }
-    if (current_activity_state != ZMK_ACTIVITY_ACTIVE) {
+    bool is_usb_event = (as_zmk_usb_conn_state_changed(eh) != NULL);
+    // Cornix: a cable is often plugged in without typing, so that one shows when idle too.
+    if (current_activity_state != ZMK_ACTIVITY_ACTIVE && !is_usb_event) {
         return 0;
     }
-    bool is_usb_event = (as_zmk_usb_conn_state_changed(eh) != NULL);
     struct zmk_battery_state_changed *bat_ev = as_zmk_battery_state_changed(eh);
     bool is_charging = zmk_usb_is_powered();
 
@@ -1480,7 +1499,10 @@ static int led_battery_listener_cb(const zmk_event_t *eh) {
     // ===================================================================
 
 
-    if (is_usb_event || is_charging) {
+    // Cornix: once when the cable goes in or out, not at every reading while charging.
+    static bool was_powered;
+    if (is_usb_event && is_charging != was_powered) {
+        was_powered = is_charging;
         indicate_battery();
     }
 
@@ -1623,10 +1645,10 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
 #if SHOW_LAYER_COLORS
         update_layer_color();
 #endif
-        indicate_connectivity();
-#if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
-        indicate_battery();
-#endif
+        // Cornix: typing again after a pause shows nothing unless the connection changed.
+        if (initialized && get_connection() != last_shown_connection) {
+            indicate_connectivity();
+        }
 #else
         set_rgb_leds(led_layer_color, 0);
 #endif
@@ -1671,20 +1693,6 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
 
 ZMK_LISTENER(led_activity_listener, led_activity_listener_cb);
 ZMK_SUBSCRIPTION(led_activity_listener, zmk_activity_state_changed);
-
-#if IS_ENABLED(CONFIG_RGBLED_WIDGET_WS2812)
-static int led_position_listener_cb(const zmk_event_t *eh) {
-    const struct zmk_position_state_changed *ev = as_zmk_position_state_changed(eh);
-    if (initialized && ev != NULL && ev->state &&
-        current_activity_state == ZMK_ACTIVITY_ACTIVE) {
-        renew_shared_led_timeouts();
-    }
-    return 0;
-}
-
-ZMK_LISTENER(led_position_listener, led_position_listener_cb);
-ZMK_SUBSCRIPTION(led_position_listener, zmk_position_state_changed);
-#endif
 
 #if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 void indicate_layer(void) {
@@ -1848,6 +1856,11 @@ extern void led_init_thread(void *d0, void *d1, void *d2) {
 #if IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING)
     // check and indicate battery level on thread start
     LOG_INF("Indicating initial battery status");
+
+    // Cornix: the first reading can take a moment; 0 would show as "no battery".
+    for (int i = 0; i < 20 && zmk_battery_state_of_charge() == 0; i++) {
+        k_sleep(K_MSEC(100));
+    }
 
     indicate_battery();
 
