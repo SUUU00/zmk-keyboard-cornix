@@ -172,7 +172,8 @@
         };
 
         // ---- Windows-style shortcuts on the Mac (used on the Mac layers) ----
-        // The keys stay where they are (Cmd = the Ctrl key of Windows, Option = Alt, Ctrl = Win).
+        // The Mac keys stay where they are; for these rules Cmd counts as the Ctrl key of Windows,
+        // Option as Alt and Ctrl as Win. (On the Win layer Ctrl and Win sit the other way round.)
         // &mac KEY sends KEY, or the matching Mac shortcut when pressed the Windows way,
         // such as Alt+Tab, Ctrl+Left or Win+V. The full list is in src/mac_key.c.
         // The Win layers send plain keys, so Windows shortcuts reach Windows as they are.
@@ -326,15 +327,16 @@
             display-name = "Win";
 
             // Overlay on Base while Bluetooth profile 2 (index 1, Windows) is selected.
-            // Cmd position -> Ctrl, Ctrl position -> Win key, Eisu/Kana -> Muhenkan/Henkan, JIS input.
+            // Left column as printed on Windows keycaps: bottom = Ctrl, one above (Cmd on the Mac) = Win key.
+            // Eisu/Kana -> Muhenkan/Henkan, JIS input.
             // Everything is sent as pressed, with no Mac-style conversion: the Mac follows Windows instead (&mac on Base).
             // Keys that are &mac on the Mac layers are put back to plain keys here.
 
             bindings = <
 &kp TAB  &trans  &trans  &trans  &trans  &trans  &kp Y  &trans  &trans  &trans  &trans  &kp MINUS
 &trans  &trans  &kp S  &trans  &trans  &trans  &trans  &trans  &trans  &kp L  &kp SEMI  &kp APOS
-&kp LCTRL  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &kp DOT  &trans  &wm_under
-&kp LGUI  &kp LG(LS(S))  &kp DEL  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
+&kp LGUI  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &kp DOT  &trans  &wm_under
+&kp LCTRL  &kp LG(LS(S))  &kp DEL  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };
 

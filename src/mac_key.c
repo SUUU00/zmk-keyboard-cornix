@@ -3,12 +3,13 @@
  *
  * &mac KEY: Windows-style shortcuts on a Mac host.
  *
- * The keys keep their places, so on the Mac layer
- *   the Ctrl key of the Windows layer sends Cmd  (GUI),
- *   the Alt key sends Option (ALT),
- *   the Win key sends Ctrl   (CTL).
- * The rules below look for those and send the Mac shortcut for what the same
- * press does on Windows. Anything not listed is sent unchanged.
+ * The Mac keys keep their places. For the rules below
+ *   Cmd    (GUI) counts as the Ctrl key of Windows,
+ *   Option (ALT) counts as Alt,
+ *   Ctrl   (CTL) counts as the Win key.
+ * The rules send the Mac shortcut for what the same shortcut does on Windows.
+ * Anything not listed is sent unchanged. On the Windows layer Ctrl and Win sit
+ * the other way round (bottom left = Ctrl), as printed on Windows keycaps.
  *
  * &mac LCTRL is the Win key itself: Ctrl while held, Cmd+Space (Spotlight) when
  * tapped alone, as the Win key opens search on Windows.
