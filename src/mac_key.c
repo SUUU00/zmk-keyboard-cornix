@@ -88,6 +88,11 @@ static const struct rule rules[] = {
     /* Editing */
     {BSPC, M_GUI, false, M_GUI, LA(BSPC)},
     {DEL, M_GUI, false, M_GUI, LA(DEL)},
+    /* Shift+Backspace: Delete, without the Shift */
+    {BSPC, M_SFT, false, M_SFT, DEL},
+    {BSPC, M_GUI | M_SFT, false, M_GUI | M_SFT, LA(DEL)},
+    {BSPC, M_ALT | M_SFT, false, M_SFT, DEL},
+    {BSPC, M_CTL | M_SFT, false, M_SFT, DEL},
     {Y, M_GUI, false, 0, LG(LS(Z))},
     {V, M_GUI | M_SFT, false, 0, LA(LG(LS(V)))}, /* paste without formatting */
     {V, M_CTL, false, M_CTL, V, HOLD_CLIP},      /* clipboard history (Paco) */

@@ -136,12 +136,22 @@
         };
 
 
+        // Backspace, or Delete while the Enter thumb holds Shift. Shift is not sent along:
+        // Shift+Delete on Windows deletes files for good. (The Mac does this in src/mac_key.c.)
+
+        w_bspc: w_bspc {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp BSPC>, <&kp DEL>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
         // Thumb Backspace: tap = delete one, hold = Shift, tap then press and hold = keep deleting
 
         bs_mt: bspc_shift {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            bindings = <&kp>, <&kp>;
+            bindings = <&kp>, <&w_bspc>;
 
             flavor = "balanced";
             tapping-term-ms = <200>;
@@ -320,6 +330,8 @@
 &kp LGUI  &kp LG(LS(N4))  &mac DEL  &lt SYM LANGUAGE_2  &lt NAV SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
             >;
 
+            // Hold ENTER (Shift) + BSPC = Delete.
+
             // Left dial: volume. Right dial: back / forward in videos (clockwise = forward).
             sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN &inc_dec_kp RIGHT LEFT>;
         };
@@ -337,7 +349,7 @@
 &kp TAB  &trans  &trans  &trans  &trans  &trans  &kp Y  &trans  &trans  &trans  &trans  &kp MINUS
 &trans  &trans  &kp S  &trans  &trans  &trans  &kp H  &trans  &trans  &kp L  &kp SEMI  &kp APOS
 &kp LGUI  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &kp M  &trans  &kp DOT  &trans  &wm_under
-&kp LCTRL  &kp LG(LS(S))  &kp DEL  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
+&kp LCTRL  &kp LG(LS(S))  &kp DEL  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT 0  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };
 
