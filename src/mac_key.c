@@ -99,6 +99,7 @@ static const struct rule rules[] = {
     /* Win+... */
     {S, M_CTL | M_SFT, false, M_CTL, LG(LS(N4))}, /* area screenshot */
     {L, M_CTL, false, 0, LC(LG(Q))},          /* lock */
+    {BSPC, M_CTL, false, M_CTL, LG(BSPC)},    /* Cmd+Backspace: Finder moves to the Bin */
     {DOT, M_CTL, false, 0, LC(LG(SPACE))},    /* emoji */
     /* Ctrl+H (replace) and Ctrl+M would hide or minimize the window on a Mac */
     {H, M_GUI, false, 0, NOTHING},
