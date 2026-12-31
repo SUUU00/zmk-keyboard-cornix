@@ -9,7 +9,10 @@
  *   WC_BSPC  : Cmd+Backspace  -> Shift+Home, Backspace (delete to line start)
  *              Opt+Backspace  -> Ctrl+Backspace (delete word)
  *   WC_SPACE : Cmd+Space      -> Win key (Start / search, like Spotlight)
- *   Without those modifiers each key sends Tab / Backspace / Space.
+ *   WC_V     : Cmd+Shift+V    -> Win+V (clipboard history, like Paco on the Mac)
+ *              Opt+Cmd+Shift+V -> Ctrl+Shift+V (paste without formatting)
+ *              Any other combination sends V with the held modifiers unchanged.
+ *   Without those modifiers each key sends Tab / Backspace / Space / V.
  */
 
 #define DT_DRV_COMPAT cornix_behavior_win_cmd
@@ -32,7 +35,9 @@ LOG_MODULE_REGISTER(cornix_win_cmd, CONFIG_ZMK_LOG_LEVEL);
 
 #define CTRL_MODS (MOD_LCTL | MOD_RCTL)
 #define ALT_MODS (MOD_LALT | MOD_RALT)
-#define PARAM_COUNT 3
+#define SHIFT_MODS (MOD_LSFT | MOD_RSFT)
+#define GUI_MODS (MOD_LGUI | MOD_RGUI)
+#define PARAM_COUNT 4
 
 static bool alt_tab_active;
 static uint32_t pressed_code[PARAM_COUNT];
@@ -77,6 +82,19 @@ static int on_pressed(struct zmk_behavior_binding *binding, struct zmk_behavior_
             zmk_hid_masked_modifiers_set(ALT_MODS);
             masked[p] = true;
             code = LC(BSPC);
+        }
+        break;
+    case WC_V:
+        code = V;
+        if (cmd && (mods & SHIFT_MODS) && !(mods & GUI_MODS) && !alt_tab_active) {
+            masked[p] = true;
+            if (opt) {
+                /* Ctrl and Shift are already held, so only Alt has to go. */
+                zmk_hid_masked_modifiers_set(ALT_MODS);
+            } else {
+                zmk_hid_masked_modifiers_set(CTRL_MODS | SHIFT_MODS);
+                code = LG(V);
+            }
         }
         break;
     default: /* WC_SPACE */
