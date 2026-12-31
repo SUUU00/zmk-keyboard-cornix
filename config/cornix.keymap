@@ -172,8 +172,7 @@
         };
 
         // ---- Windows-style shortcuts on the Mac (used on the Mac layers) ----
-        // The Mac keys stay where they are; for these rules Cmd counts as the Ctrl key of Windows,
-        // Option as Alt and Ctrl as Win. (On the Win layer Ctrl and Win sit the other way round.)
+        // The Ctrl cap (bottom left) sends Cmd, the Win cap above it sends Ctrl, the Alt cap sends Option.
         // &mac KEY sends KEY, or the matching Mac shortcut when pressed the Windows way,
         // such as Alt+Tab, Ctrl+Left or Win+V. The full list is in src/mac_key.c.
         // The Win layers send plain keys, so Windows shortcuts reach Windows as they are.
@@ -307,16 +306,18 @@
             display-name = "Base";
 
             // Mac. Same finger positions as the LDK keycap layout.
+            // Left column as on Windows keycaps: the bottom key (Ctrl cap) sends Cmd, so Ctrl+C on the caps copies here too.
+            // The key above it (Win cap) sends Ctrl and does the Win shortcuts, see src/mac_key.c.
             // | TAB  | Q | W | E | R | T |            | Y | U | I | O | P | -    |
             // | OPT  | A | S | D | F | G |            | H | J | K | L | ; | :    |
-            // | CMD  | Z | X | C | V | B | MUTE  PLAY | N | M | , | . | / | _    |
-            // | CTRL | screenshot | DEL | EISU/sym | SPACE/nav | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
+            // | CTRL | Z | X | C | V | B | MUTE  PLAY | N | M | , | . | / | _    |
+            // | CMD  | screenshot | DEL | EISU/sym | SPACE/nav | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
 
             bindings = <
 &mac TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &mac Y  &kp U  &kp I  &kp O  &kp P  &m_minus
-&kp LALT  &kp A  &mac S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &mac L  &m_semi  &m_colon
-&kp LGUI  &kp Z  &kp X  &kp C  &mac V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &kp M  &kp COMMA  &mac DOT  &kp FSLH  &m_under
-&mac LCTRL  &kp LG(LS(N4))  &mac DEL  &lt SYM LANGUAGE_2  &lt NAV SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
+&kp LALT  &kp A  &mac S  &kp D  &kp F  &kp G  &mac H  &kp J  &kp K  &mac L  &m_semi  &m_colon
+&mac LCTRL  &kp Z  &kp X  &kp C  &mac V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &mac M  &kp COMMA  &mac DOT  &kp FSLH  &m_under
+&kp LGUI  &kp LG(LS(N4))  &mac DEL  &lt SYM LANGUAGE_2  &lt NAV SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
             >;
 
             // Left dial: volume. Right dial: back / forward in videos (clockwise = forward).
@@ -327,15 +328,15 @@
             display-name = "Win";
 
             // Overlay on Base while Bluetooth profile 2 (index 1, Windows) is selected.
-            // Left column as printed on Windows keycaps: bottom = Ctrl, one above (Cmd on the Mac) = Win key.
+            // Left column as printed on Windows keycaps: bottom = Ctrl, one above = Win key.
             // Eisu/Kana -> Muhenkan/Henkan, JIS input.
             // Everything is sent as pressed, with no Mac-style conversion: the Mac follows Windows instead (&mac on Base).
             // Keys that are &mac on the Mac layers are put back to plain keys here.
 
             bindings = <
 &kp TAB  &trans  &trans  &trans  &trans  &trans  &kp Y  &trans  &trans  &trans  &trans  &kp MINUS
-&trans  &trans  &kp S  &trans  &trans  &trans  &trans  &trans  &trans  &kp L  &kp SEMI  &kp APOS
-&kp LGUI  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &kp DOT  &trans  &wm_under
+&trans  &trans  &kp S  &trans  &trans  &trans  &kp H  &trans  &trans  &kp L  &kp SEMI  &kp APOS
+&kp LGUI  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &kp M  &trans  &kp DOT  &trans  &wm_under
 &kp LCTRL  &kp LG(LS(S))  &kp DEL  &lt SYM INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };

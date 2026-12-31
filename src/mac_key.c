@@ -3,13 +3,13 @@
  *
  * &mac KEY: Windows-style shortcuts on a Mac host.
  *
- * The Mac keys keep their places. For the rules below
- *   Cmd    (GUI) counts as the Ctrl key of Windows,
- *   Option (ALT) counts as Alt,
- *   Ctrl   (CTL) counts as the Win key.
- * The rules send the Mac shortcut for what the same shortcut does on Windows.
- * Anything not listed is sent unchanged. On the Windows layer Ctrl and Win sit
- * the other way round (bottom left = Ctrl), as printed on Windows keycaps.
+ * The left column follows the caps, so on the Mac layer
+ *   the Ctrl cap (bottom left) sends Cmd (GUI),
+ *   the Win cap (one above) sends Ctrl   (CTL),
+ *   the Alt cap sends Option             (ALT).
+ * Ctrl+letter on the caps is therefore the normal Cmd shortcut of the Mac. The
+ * rules below cover what differs and send the Mac shortcut for what the same
+ * caps do on Windows. Anything not listed is sent unchanged.
  *
  * &mac LCTRL is the Win key itself: Ctrl while held, Cmd+Space (Spotlight) when
  * tapped alone, as the Win key opens search on Windows.
@@ -42,13 +42,14 @@ LOG_MODULE_REGISTER(cornix_mac_key, CONFIG_ZMK_LOG_LEVEL);
 
 #define WIN_KEY_TAP_MS 200
 #define MAX_HELD 8
+#define NOTHING 0 /* swallow the key */
 
 /* Shortcuts that keep a modifier down until the held key is let go. */
 enum hold {
     HOLD_NONE,
     HOLD_APPS, /* Alt+Tab  -> Cmd stays down until Alt is released */
-    HOLD_TABS, /* Ctrl+Tab -> Ctrl stays down until the Ctrl key (Cmd) is released */
-    HOLD_CLIP, /* Win+V    -> Cmd+Shift stay down until the Win key (Ctrl) is released */
+    HOLD_TABS, /* Ctrl+Tab -> Ctrl stays down until the Ctrl cap (Cmd) is released */
+    HOLD_CLIP, /* Win+V    -> Cmd+Shift stay down until the Win cap (Ctrl) is released */
 };
 
 struct rule {
@@ -94,6 +95,9 @@ static const struct rule rules[] = {
     {S, M_CTL | M_SFT, false, M_CTL, LG(LS(N4))}, /* area screenshot */
     {L, M_CTL, false, 0, LC(LG(Q))},          /* lock */
     {DOT, M_CTL, false, 0, LC(LG(SPACE))},    /* emoji */
+    /* Ctrl+H (replace) and Ctrl+M would hide or minimize the window on a Mac */
+    {H, M_GUI, false, 0, NOTHING},
+    {M, M_GUI, false, 0, NOTHING},
 };
 
 static const struct {
@@ -123,6 +127,9 @@ static uint32_t win_position;
 static int64_t win_since;
 
 static void send(uint32_t code, bool pressed, int64_t ts) {
+    if (code == NOTHING) {
+        return;
+    }
     bool before = sending;
     sending = true;
     raise_zmk_keycode_state_changed_from_encoded(code, pressed, ts);
