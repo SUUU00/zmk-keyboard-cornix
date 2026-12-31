@@ -15,11 +15,11 @@
 include:
   - board: cornix_left
     # shield: cornix_indicator
-    artifact-name: cornix_left_default_nosd
+    artifact-name: cornix_left_june_original
     
   - board: cornix_right
     # shield: cornix_indicator
-    artifact-name: cornix_right_nosd
+    artifact-name: cornix_right_june_original
 
   - board: cornix_right
     shield: settings_reset

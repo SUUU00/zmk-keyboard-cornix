@@ -11,9 +11,34 @@ manifest:
     - name: englmaxi
       url-base: https://github.com/englmaxi
   projects:
+    # Fixed to the versions that a build on June 3, 2026 got.
+    # zephyr comes first so that this version wins over the one ZMK asks for.
+    - name: zephyr
+      remote: zmkfirmware
+      revision: 58a5874a446ace2893a196848282d271a551e512
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
     - name: zmk
       remote: zmkfirmware
-      revision: main
+      revision: 26246da1b69733b224a33d82b33750541cd5933a
       clone-depth: 1
       import:
         file: app/west.yml
