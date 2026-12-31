@@ -38,7 +38,6 @@
 #include <behaviors.dtsi>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
-#include <dt-bindings/cornix/win_cmd.h>
 
 / {
     // Activate ADJUST layer by pressing raise and lower
@@ -138,7 +137,6 @@
 
 
         // Thumb Backspace: tap = delete one, hold = Shift, tap then press and hold = keep deleting
-        // (Windows: the Backspace tap goes through &win_cmd)
 
         bs_mt: bspc_shift {
             compatible = "zmk,behavior-hold-tap";
@@ -161,98 +159,27 @@
             tapping-term-ms = <200>;
         };
 
-        win_bs_mt: win_bspc_shift {
+        // Same as &bs_mt, for the Mac: the Backspace tap goes through &mac
+
+        mac_bs_mt: mac_bspc_shift {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            bindings = <&kp>, <&win_cmd>;
+            bindings = <&kp>, <&mac>;
 
             flavor = "balanced";
             tapping-term-ms = <200>;
             quick-tap-ms = <250>;
         };
 
-        // ---- Mac-style shortcuts on Windows (used on the Win layers) ----
-        // Cmd sends Ctrl on Windows, so these look at Ctrl / Alt and send the Windows equivalent.
+        // ---- Windows-style shortcuts on the Mac (used on the Mac layers) ----
+        // The keys stay where they are (Cmd = the Ctrl key of Windows, Option = Alt, Ctrl = Win).
+        // &mac KEY sends KEY, or the matching Mac shortcut when pressed the Windows way,
+        // such as Alt+Tab, Ctrl+Left or Win+V. The full list is in src/mac_key.c.
+        // The Win layers send plain keys, so Windows shortcuts reach Windows as they are.
 
-        win_cmd: win_cmd {
-            compatible = "cornix,behavior-win-cmd";
+        mac: mac_key {
+            compatible = "cornix,behavior-mac-key";
             #binding-cells = <1>;
-        };
-
-        // Layer-tap / mod-tap whose tap goes through &win_cmd (same timing as &lt / &mt)
-
-        win_lt: win_layer_tap {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            bindings = <&mo>, <&win_cmd>;
-
-            flavor = "balanced";
-            tapping-term-ms = <HM_TAPPING_TERM>;
-            quick-tap-ms = <200>;
-        };
-
-        win_mt: win_mod_tap {
-            compatible = "zmk,behavior-hold-tap";
-            #binding-cells = <2>;
-            bindings = <&kp>, <&win_cmd>;
-
-            flavor = "hold-preferred";
-            tapping-term-ms = <200>;
-        };
-
-        // Cmd+Q -> Alt+F4
-        w_q: w_q {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp Q>, <&kp LA(F4)>;
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-        };
-
-        // Option+Left/Right -> Ctrl+Left/Right (word jump)
-        w_left_opt: w_left_opt {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp LEFT>, <&kp LC(LEFT)>;
-            mods = <(MOD_LALT|MOD_RALT)>;
-        };
-
-        w_right_opt: w_right_opt {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp RIGHT>, <&kp LC(RIGHT)>;
-            mods = <(MOD_LALT|MOD_RALT)>;
-        };
-
-        // Cmd+Left/Right -> Home/End (Shift kept for selection)
-        w_left: w_left {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&w_left_opt>, <&kp HOME>;
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-        };
-
-        w_right: w_right {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&w_right_opt>, <&kp END>;
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-        };
-
-        // Cmd+Up/Down -> Ctrl+Home/End (top / bottom of the document)
-        w_up: w_up {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp UP>, <&kp HOME>;
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-            keep-mods = <(MOD_LCTL|MOD_RCTL)>;
-        };
-
-        w_down: w_down {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&kp DOWN>, <&kp END>;
-            mods = <(MOD_LCTL|MOD_RCTL)>;
-            keep-mods = <(MOD_LCTL|MOD_RCTL)>;
         };
 
         // Mac (US input) keys that print what the JIS keycaps show: tap / with Shift.
@@ -371,10 +298,10 @@
             // | CTRL | screenshot | plain paste | EISU/nav | SPACE/sym | BSPC/shft |  | ENTER/shft | KANA/num | (none: gone on CoreX) | [ | ] | @ |
 
             bindings = <
-&kp TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &kp Y  &kp U  &kp I  &kp O  &kp P  &m_minus
-&kp LALT  &kp A  &kp S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &kp L  &m_semi  &m_colon
-&kp LGUI  &kp Z  &kp X  &kp C  &kp V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &m_under
-&kp LCTRL  &kp LG(LS(N4))  &kp LA(LG(LS(V)))  &lt NAV LANGUAGE_2  &lt SYM SPACE  &bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
+&mac TAB  &kp Q  &kp W  &kp E  &kp R  &kp T  &mac Y  &kp U  &kp I  &kp O  &kp P  &m_minus
+&kp LALT  &kp A  &mac S  &kp D  &kp F  &kp G  &kp H  &kp J  &kp K  &mac L  &m_semi  &m_colon
+&kp LGUI  &kp Z  &kp X  &kp C  &mac V  &kp B  &kp K_MUTE  &kp C_PLAY_PAUSE  &kp N  &kp M  &kp COMMA  &mac DOT  &kp FSLH  &m_under
+&mac LCTRL  &kp LG(LS(N4))  &kp LA(LG(LS(V)))  &lt NAV LANGUAGE_2  &lt SYM SPACE  &mac_bs_mt LSHFT BSPC  &ent_mt RSHFT ENTER  &lt NUM LANGUAGE_1  &none  &kp LBKT  &kp RBKT  &m_at
             >;
 
             // Left dial: volume. Right dial: back / forward in videos (clockwise = forward).
@@ -386,14 +313,14 @@
 
             // Overlay on Base while Bluetooth profile 2 (index 1, Windows) is selected.
             // Cmd position -> Ctrl, Ctrl position -> Win key, Eisu/Kana -> Muhenkan/Henkan, JIS input.
-            // V: Cmd+Shift+V = clipboard history (Win+V), Option+Cmd+Shift+V = plain paste (Ctrl+Shift+V).
-            // On the Mac, Cmd+Shift+V is left alone for Paco. Key under X = plain paste on both.
+            // Everything is sent as pressed, with no Mac-style conversion: the Mac follows Windows instead (&mac on Base).
+            // Keys that are &mac on the Mac layers are put back to plain keys here.
 
             bindings = <
-&win_cmd WC_TAB  &w_q  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp MINUS
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp SEMI  &kp APOS
-&kp LCTRL  &trans  &trans  &trans  &win_cmd WC_V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &trans  &trans  &wm_under
-&kp LGUI  &kp LG(LS(S))  &kp LC(LS(V))  &lt NAV INT_MUHENKAN  &win_lt SYM WC_SPACE  &win_bs_mt LSHFT WC_BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
+&kp TAB  &trans  &trans  &trans  &trans  &trans  &kp Y  &trans  &trans  &trans  &trans  &kp MINUS
+&trans  &trans  &kp S  &trans  &trans  &trans  &trans  &trans  &trans  &kp L  &kp SEMI  &kp APOS
+&kp LCTRL  &trans  &trans  &trans  &kp V  &trans  &kp C_MUTE  &trans  &trans  &trans  &trans  &kp DOT  &trans  &wm_under
+&kp LGUI  &kp LG(LS(S))  &kp LC(LS(V))  &lt NAV INT_MUHENKAN  &trans  &bs_mt LSHFT BSPC  &trans  &lt NUM INT_HENKAN  &trans  &kp RBKT  &kp NON_US_HASH  &kp LBKT
             >;
         };
 
@@ -404,8 +331,8 @@
             // Key under Z = opens the connection layer while held.
 
             bindings = <
-&trans  &trans  &kp LA(LEFT)  &kp UP  &kp LA(RIGHT)  &trans  &trans  &trans  &kp LC(LA(RET))  &trans  &kp LG(LS(N4))  &trans
-&trans  &kp LG(LEFT)  &kp LEFT  &kp DOWN  &kp RIGHT  &kp LG(RIGHT)  &trans  &kp LC(LA(LEFT))  &kp LC(LA(BSPC))  &kp LC(LA(RIGHT))  &trans  &trans
+&trans  &trans  &kp LA(LEFT)  &mac UP  &kp LA(RIGHT)  &trans  &trans  &trans  &kp LC(LA(RET))  &trans  &kp LG(LS(N4))  &trans
+&trans  &mac LG(LEFT)  &mac LEFT  &mac DOWN  &mac RIGHT  &mac LG(RIGHT)  &trans  &kp LC(LA(LEFT))  &kp LC(LA(BSPC))  &kp LC(LA(RIGHT))  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &mo CONN  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
@@ -419,10 +346,10 @@
             // Symbols are on their own layer (Sym).
 
             bindings = <
-&kp ESC  &kp F1  &kp F2  &kp F3  &kp F4  &trans  &trans  &kp KP_N7  &kp KP_N8  &kp KP_N9  &kp KP_PLUS  &kp KP_MINUS
+&kp ESC  &kp F1  &kp F2  &kp F3  &mac F4  &trans  &trans  &kp KP_N7  &kp KP_N8  &kp KP_N9  &kp KP_PLUS  &kp KP_MINUS
 &trans  &kp LG(LS(RET))  &kp F6  &kp F7  &kp F8  &trans  &kp KP_EQUAL  &kp KP_N4  &kp KP_N5  &kp KP_N6  &kp KP_MULTIPLY  &kp KP_DIVIDE
 &trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &kp KP_N0  &kp KP_N1  &kp KP_N2  &kp KP_N3  &kp KP_DOT  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp DEL  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &mac DEL  &trans
             >;
         };
 
@@ -447,8 +374,8 @@
             // Conditional: Nav + Win.
 
             bindings = <
-&trans  &trans  &kp LC(LEFT)  &w_up  &kp LC(RIGHT)  &trans  &trans  &trans  &kp LG(UP)  &trans  &kp LG(LS(S))  &trans
-&trans  &kp HOME  &w_left  &w_down  &w_right  &kp END  &trans  &kp LG(LEFT)  &kp LG(DOWN)  &kp LG(RIGHT)  &trans  &trans
+&trans  &trans  &kp LC(LEFT)  &kp UP  &kp LC(RIGHT)  &trans  &trans  &trans  &kp LG(UP)  &trans  &kp LG(LS(S))  &trans
+&trans  &kp HOME  &kp LEFT  &kp DOWN  &kp RIGHT  &kp END  &trans  &kp LG(LEFT)  &kp LG(DOWN)  &kp LG(RIGHT)  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
             >;
@@ -460,7 +387,7 @@
             // Conditional: hold Eisu and Kana together. F1-F12 at the same places as before, Y = Num Lock.
 
             bindings = <
-&trans  &kp F1  &kp F2  &kp F3  &kp F4  &trans  &kp KP_NUMLOCK  &trans  &trans  &trans  &trans  &trans
+&trans  &kp F1  &kp F2  &kp F3  &mac F4  &trans  &kp KP_NUMLOCK  &trans  &trans  &trans  &trans  &trans
 &trans  &kp F5  &kp F6  &kp F7  &kp F8  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &kp F9  &kp F10  &kp F11  &kp F12  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
@@ -501,10 +428,10 @@
             // Conditional: Num + Win. Windows has no keypad =, so H sends the JIS = instead.
 
             bindings = <
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &kp F4  &trans  &trans  &trans  &trans  &trans  &trans  &trans
 &trans  &kp F5  &trans  &trans  &trans  &trans  &kp LS(MINUS)  &trans  &trans  &trans  &trans  &trans
 &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
-&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &trans  &kp DEL  &trans
             >;
         };
     };

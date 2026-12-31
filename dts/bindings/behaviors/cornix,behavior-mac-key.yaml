@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+
+description: >
+  Windows-style shortcuts for a Mac host. Sends the given key, or, when it is
+  pressed with one of the combinations listed in src/mac_key.c, the Mac
+  shortcut that does the same thing.
+
+compatible: "cornix,behavior-mac-key"
+
+include: one_param.yaml
